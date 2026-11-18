@@ -1,0 +1,13 @@
+# Python 3.11+ — pin loosely for Intel macOS CPU installs
+fastapi>=0.115.0,<1.0.0
+uvicorn[standard]>=0.32.0,<1.0.0
+python-dotenv>=1.0.1,<2.0.0
+pydantic>=2.9.0,<3.0.0
+torch>=2.2.0,<3.0.0
+transformers>=4.51.0,<5.0.0
+accelerate>=1.0.0,<2.0.0
+sentencepiece>=0.2.0
+protobuf>=4.25.0
+huggingface_hub>=0.26.0
+safetensors>=0.4.0
+numpy>=1.26.0,<3.0.0
