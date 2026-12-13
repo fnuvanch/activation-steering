@@ -24,7 +24,7 @@ assignees: ""
 - Python version:
 - Node version:
 - `MODEL_ID`:
-- Mode: real model / mock (`STEERING_MOCK=1`)
+- Mode: real model / demo mode (`STEERING_MOCK=1`, `make mock`)
 - `torch` / `transformers` versions:
 
 ## Logs / output
