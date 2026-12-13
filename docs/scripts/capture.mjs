@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const ASSETS = resolve(here, "..", "assets");
 const RAW_DIR = process.env.RAW_DIR ?? "/tmp/steering-raw";
-const URL = process.env.HUD_URL ?? "http://localhost:3000";
+const HUD = process.env.HUD_URL ?? "http://localhost:3000";
 const VIEWPORT = { width: 1440, height: 900 };
 
 const PROMPT = "Write a short scene that begins in an ordinary kitchen and slowly turns uncanny.";
@@ -42,25 +42,57 @@ async function move(page, from, to, steps, delay = 16) {
   }
 }
 
+const HIDE_DEV_OVERLAY = "nextjs-portal, [data-nextjs-toast] { display: none !important; }";
+const READY = /demo mode|model ready/i;
+
+// Drag a range input's thumb to a fraction of its track.
+async function dragSlider(page, concept, frac, steps = 20) {
+  const box = await page.getByLabel(`${concept} steering strength`).boundingBox();
+  const y = box.y + box.height / 2;
+  const to = { x: box.x + box.width * frac, y };
+  await move(page, { x: to.x, y: y + 40 }, { x: to.x - 40, y }, 6);
+  await page.mouse.down();
+  await move(page, { x: to.x - 40, y }, to, steps);
+  await page.mouse.up();
+}
+
+async function dismissBanner(page) {
+  const btn = page.getByRole("button", { name: "Dismiss" });
+  if (await btn.count()) {
+    const b = await btn.first().boundingBox();
+    await move(page, { x: 700, y: 300 }, { x: b.x + b.width / 2, y: b.y + b.height / 2 }, 20);
+    await sleep(250);
+    await btn.first().click();
+    await sleep(300);
+  }
+}
+
+const resetServer = () => fetch(new URL("/api/reset", HUD), { method: "POST" });
+
 const browser = await chromium.launch();
 
 // ---------- Pass 1: crisp stills (2x DPR) ----------
 {
   const ctx = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2 });
+  await resetServer();
   const page = await ctx.newPage();
   await page.addInitScript(CURSOR_INIT);
-  await page.goto(URL, { waitUntil: "networkidle" });
-  await page.getByText("model ready", { exact: false }).first().waitFor({ timeout: 20000 });
+  await page.goto(HUD, { waitUntil: "networkidle" });
+  await page.getByText(READY).first().waitFor({ timeout: 20000 });
+  await page.addStyleTag({ content: HIDE_DEV_OVERLAY });
 
   const pad = page.locator('svg[role="application"]');
-  const box = await pad.boundingBox();
+  let box = await pad.boundingBox();
   const at = (fx, fy) => ({ x: box.x + box.width * fx, y: box.y + box.height * fy });
 
-  // press on the pad (start generation concurrently so tokens stream while steering)
+  await dismissBanner(page);
+  box = await pad.boundingBox();
+  await page.getByRole("button", { name: /generate/i }).dispatchEvent("click");
+  await dragSlider(page, "action", 0.72);
+  await dragSlider(page, "mystery", 0.3);
   await move(page, { x: 700, y: 450 }, at(0.5, 0.5), 10);
   await page.mouse.down();
   await move(page, at(0.5, 0.5), at(0.78, 0.22), 24);
-  await page.getByRole("button", { name: /generate/i }).dispatchEvent("click");
   await sleep(1400);
   await move(page, at(0.78, 0.22), at(0.2, 0.2), 40);
   await sleep(700);
@@ -83,20 +115,25 @@ const browser = await chromium.launch();
     viewport: VIEWPORT,
     recordVideo: { dir: RAW_DIR, size: VIEWPORT },
   });
+  await resetServer();
   const page = await ctx.newPage();
   await page.addInitScript(CURSOR_INIT);
-  await page.goto(URL, { waitUntil: "networkidle" });
-  await page.getByText("model ready", { exact: false }).first().waitFor({ timeout: 20000 });
+  await page.goto(HUD, { waitUntil: "networkidle" });
+  await page.getByText(READY).first().waitFor({ timeout: 20000 });
+  await page.addStyleTag({ content: HIDE_DEV_OVERLAY });
   await sleep(800);
 
   const pad = page.locator('svg[role="application"]');
-  const box = await pad.boundingBox();
+  let box = await pad.boundingBox();
   const at = (fx, fy) => ({ x: box.x + box.width * fx, y: box.y + box.height * fy });
   const gen = page.getByRole("button", { name: /generate/i });
 
-  await move(page, { x: 900, y: 120 }, at(0.5, 0.5), 30);
-  await page.mouse.down();
+  await dismissBanner(page);
+  box = await pad.boundingBox();
   await gen.dispatchEvent("click");
+  await sleep(600);
+  await move(page, { x: 900, y: 300 }, at(0.5, 0.5), 30);
+  await page.mouse.down();
   const route = [
     [0.5, 0.5], [0.85, 0.15], [0.9, 0.5], [0.5, 0.85], [0.12, 0.8], [0.1, 0.2], [0.5, 0.1], [0.5, 0.5],
   ];
