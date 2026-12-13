@@ -25,13 +25,13 @@ export function LayerReadouts({ readouts, layers, loading = false }: LayerReadou
   });
 
   return (
-    <aside className="flex h-full w-[112px] shrink-0 flex-col gap-1 border-r border-hud-border px-2 py-3">
+    <aside className="layer-panel flex min-h-0 w-[112px] shrink-0 flex-col gap-1 overflow-y-auto border-r border-hud-border px-2 py-3">
       <div className="mb-2 text-[10px] uppercase tracking-[0.18em] text-hud-muted">Layers</div>
-      <ul className="flex flex-1 flex-col justify-between gap-1">
+      <ul className="flex flex-1 flex-col justify-between gap-2">
         {rows.map(({ key, value }) => {
           const positive = value >= 0;
           return (
-            <li key={key} className="flex flex-col gap-0.5" data-testid={`readout-${key}`}>
+            <li key={key} className="flex shrink-0 flex-col gap-0.5" data-testid={`readout-${key}`}>
               <div className="flex items-baseline justify-between font-mono text-[10px]">
                 <span className="text-hud-muted">{key}</span>
                 {loading ? (
