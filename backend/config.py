@@ -40,6 +40,32 @@ BACKEND_DIR: Path = Path(__file__).resolve().parent
 VECTORS_DIR: Path = BACKEND_DIR / "vectors"
 PROJECT_ROOT: Path = BACKEND_DIR.parent
 
+# ---------------------------------------------------------------------------
+# Runtime flags / deployment
+# ---------------------------------------------------------------------------
+MOCK_MODEL_ID: str = "mock/steering-demo"
+
+
+def is_mock() -> bool:
+    """True when STEERING_MOCK=1 — demo engine, no torch / transformers / weights."""
+    return os.getenv("STEERING_MOCK", "0").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def mock_delay_seconds() -> float:
+    """Per-token delay of the mock engine (STEERING_MOCK_DELAY_MS, default 45 ms)."""
+    try:
+        return max(0.0, float(os.getenv("STEERING_MOCK_DELAY_MS", "45")) / 1000.0)
+    except ValueError:
+        return 0.045
+
+
+def cors_origins() -> list[str]:
+    raw = os.getenv("CORS_ORIGINS")
+    if raw:
+        return [o.strip() for o in raw.split(",") if o.strip()]
+    return ["http://localhost:3000", "http://127.0.0.1:3000"]
+
+
 # Generation defaults
 DEFAULT_MAX_NEW_TOKENS: int = 128
 DEFAULT_TEMPERATURE: float = 0.8

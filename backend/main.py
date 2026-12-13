@@ -7,15 +7,15 @@ import json
 import logging
 import os
 import threading
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Any, AsyncIterator
+from typing import Any
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
-from transformers import TextIteratorStreamer
 
 from config import (
     DEFAULT_MAX_NEW_TOKENS,
@@ -24,21 +24,22 @@ from config import (
     MAX_ALPHA,
     MODEL_ID,
     PROJECT_ROOT,
+    cors_origins,
+    is_mock,
 )
-from steering_engine import SteeringEngine, get_engine
+from diagnostics import build_warnings
+from engine_factory import get_engine
+from generation import GenerationController, GenerationParams, run_generation
 
-# Load .env from repo root (and cwd) before model init
+# Load .env from repo root (and cwd) before engine init
 load_dotenv(PROJECT_ROOT / ".env")
 load_dotenv()
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger("steering.api")
 
-# Generation control
-_gen_lock = threading.Lock()
-_gen_thread: threading.Thread | None = None
-_stop_event = threading.Event()
-_generating = False
+SSE_KEEPALIVE_SECONDS = 10.0
+controller = GenerationController()
 
 
 class SteerRequest(BaseModel):
@@ -54,8 +55,15 @@ class SteerResponse(BaseModel):
     max_alpha: float
 
 
+class Warning(BaseModel):
+    level: str
+    code: str
+    message: str
+
+
 class StatusResponse(BaseModel):
     ready: bool
+    loading: bool = False
     model_id: str
     device: str
     dtype: str
@@ -67,8 +75,12 @@ class StatusResponse(BaseModel):
     max_alpha: float
     load_error: str | None = None
     vectors_dir: str
+    vectors_missing: list[str] = []
+    vectors_stub: bool = False
     generating: bool = False
     hf_token_present: bool = False
+    mock: bool = False
+    warnings: list[Warning] = []
 
 
 def _hf_token_present() -> bool:
@@ -76,55 +88,53 @@ def _hf_token_present() -> bool:
 
 
 def _check_hf_token_warning() -> None:
-    if "gemma" in MODEL_ID.lower() and not _hf_token_present():
+    if not is_mock() and "gemma" in MODEL_ID.lower() and not _hf_token_present():
         logger.warning(
             "HF_TOKEN is not set. Gemma models require accepting the model license "
-            "on Hugging Face and setting HF_TOKEN in .env (see .env.example)."
+            "on Hugging Face and setting HF_TOKEN in .env (see .env.example). "
+            "Use STEERING_MOCK=1 for a model-free demo."
         )
-
-
-def _intensity(alphas: dict[str, float]) -> float:
-    if not alphas:
-        return 0.0
-    return float(sum(abs(v) for v in alphas.values()) / max(len(alphas), 1) / MAX_ALPHA)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    _check_hf_token_warning()
     engine = get_engine()
-    lazy = os.getenv("STEERING_LAZY_LOAD", "0") == "1"
-    if lazy:
-        logger.info("STEERING_LAZY_LOAD=1 — skipping model load at startup")
+    if is_mock():
+        logger.info("STEERING_MOCK=1 — demo engine, no model will be loaded")
     else:
-        try:
-            engine.load(allow_missing_vectors=True)
-        except Exception as exc:  # noqa: BLE001
-            logger.error(
-                "Model failed to load at startup (%s). API will report ready=false. "
-                "Set STEERING_LAZY_LOAD=1 to boot without the model, or fix HF_TOKEN / vectors.",
-                exc,
-            )
+        _check_hf_token_warning()
+        if os.getenv("STEERING_LAZY_LOAD", "0") == "1":
+            logger.info("STEERING_LAZY_LOAD=1 — skipping model load at startup")
+        else:
+            # Load in the background so the API (and the HUD's status badge) is up immediately.
+            threading.Thread(
+                target=_load_quietly, args=(engine,), name="model-load", daemon=True
+            ).start()
     yield
+    controller.request_stop()
     try:
-        _stop_event.set()
         engine.shutdown()
     except Exception:  # noqa: BLE001
-        pass
+        logger.debug("engine shutdown failed", exc_info=True)
 
 
-app = FastAPI(
-    title="Activation Steering API",
-    version="1.0.0",
-    lifespan=lifespan,
-)
+def _load_quietly(engine) -> None:
+    try:
+        engine.load(allow_missing_vectors=True)
+    except Exception as exc:  # noqa: BLE001
+        logger.error(
+            "Model failed to load at startup (%s). API reports ready=false. Set "
+            "STEERING_LAZY_LOAD=1 to boot without the model, STEERING_MOCK=1 for a demo, "
+            "or fix HF_TOKEN / vectors.",
+            exc,
+        )
+
+
+app = FastAPI(title="Activation Steering API", version="1.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-    ],
+    allow_origins=cors_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -137,7 +147,8 @@ def health() -> dict[str, Any]:
     return {
         "ok": True,
         "ready": engine.ready,
-        "model_id": MODEL_ID,
+        "model_id": engine.model_id,
+        "mock": engine.mock,
         "hf_token_present": _hf_token_present(),
     }
 
@@ -146,10 +157,12 @@ def health() -> dict[str, Any]:
 def status() -> StatusResponse:
     engine = get_engine()
     raw = engine.get_status()
+    hf = _hf_token_present()
     return StatusResponse(
         **raw,
-        generating=_generating,
-        hf_token_present=_hf_token_present(),
+        generating=controller.active,
+        hf_token_present=hf,
+        warnings=build_warnings(raw, hf),
     )
 
 
@@ -177,124 +190,11 @@ def reset() -> SteerResponse:
 
 @app.post("/api/stop")
 def stop_generation() -> dict[str, bool]:
-    _stop_event.set()
-    return {"stopping": True}
+    return {"stopping": controller.request_stop()}
 
 
-def _build_prompt(tokenizer, prompt: str) -> str:
-    """Apply chat template when available so instruct models behave."""
-    messages = [{"role": "user", "content": prompt}]
-    try:
-        if hasattr(tokenizer, "apply_chat_template"):
-            return tokenizer.apply_chat_template(
-                messages,
-                tokenize=False,
-                add_generation_prompt=True,
-            )
-    except Exception:  # noqa: BLE001 — fall back to raw prompt
-        logger.debug("chat template unavailable; using raw prompt", exc_info=True)
-    return prompt
-
-
-def _run_generation(
-    engine: SteeringEngine,
-    prompt: str,
-    max_new_tokens: int,
-    temperature: float,
-    top_p: float,
-    queue: asyncio.Queue,
-    loop: asyncio.AbstractEventLoop,
-) -> None:
-    global _generating
-
-    def put(event: dict[str, Any]) -> None:
-        asyncio.run_coroutine_threadsafe(queue.put(event), loop)
-
-    try:
-        if not engine.ready:
-            # Attempt lazy load
-            engine.load(allow_missing_vectors=True)
-
-        tokenizer = engine.tokenizer
-        model = engine.model
-        text = _build_prompt(tokenizer, prompt)
-        inputs = tokenizer(text, return_tensors="pt")
-        inputs = {k: v.to(engine.device) for k, v in inputs.items()}
-
-        streamer = TextIteratorStreamer(
-            tokenizer,
-            skip_prompt=True,
-            skip_special_tokens=True,
-        )
-
-        gen_kwargs = dict(
-            **inputs,
-            streamer=streamer,
-            max_new_tokens=max_new_tokens,
-            do_sample=temperature > 0,
-            temperature=max(temperature, 1e-5),
-            top_p=top_p,
-            pad_token_id=tokenizer.pad_token_id,
-            eos_token_id=tokenizer.eos_token_id,
-        )
-
-        def _generate() -> None:
-            try:
-                model.generate(**gen_kwargs)
-            except Exception as exc:  # noqa: BLE001
-                put({"type": "error", "message": str(exc), "done": True})
-
-        worker = threading.Thread(target=_generate, name="hf-generate", daemon=True)
-        worker.start()
-
-        for piece in streamer:
-            if _stop_event.is_set():
-                break
-            # Streamer may yield multi-token chunks; emit each piece as a token event
-            token_text = piece
-            if not token_text:
-                continue
-            alphas = engine.get_alphas()
-            put(
-                {
-                    "type": "token",
-                    "token": token_text,
-                    "alphas": alphas,
-                    "layer_readouts": engine.get_layer_readouts(),
-                    "intensity": _intensity(alphas),
-                    "done": False,
-                }
-            )
-
-        worker.join(timeout=5.0)
-        alphas = engine.get_alphas()
-        put(
-            {
-                "type": "done",
-                "token": "",
-                "alphas": alphas,
-                "layer_readouts": engine.get_layer_readouts(),
-                "intensity": _intensity(alphas),
-                "done": True,
-                "stopped": _stop_event.is_set(),
-            }
-        )
-    except Exception as exc:  # noqa: BLE001
-        logger.exception("generation failed")
-        put(
-            {
-                "type": "error",
-                "message": str(exc),
-                "token": "",
-                "alphas": engine.get_alphas() if engine.ready else {},
-                "layer_readouts": engine.get_layer_readouts() if engine.ready else {},
-                "intensity": 0.0,
-                "done": True,
-            }
-        )
-    finally:
-        _generating = False
-        put(None)  # sentinel
+def _sse(event: dict[str, Any]) -> str:
+    return f"data: {json.dumps(event)}\n\n"
 
 
 @app.get("/api/stream")
@@ -304,41 +204,48 @@ async def stream(
     temperature: float = Query(DEFAULT_TEMPERATURE, ge=0.0, le=2.0),
     top_p: float = Query(DEFAULT_TOP_P, ge=0.0, le=1.0),
 ) -> StreamingResponse:
-    global _gen_thread, _generating
-
     engine = get_engine()
-    if _generating:
+    stop = controller.try_start()
+    if stop is None:
         raise HTTPException(status_code=409, detail="Generation already in progress")
 
     loop = asyncio.get_running_loop()
-    queue: asyncio.Queue = asyncio.Queue()
+    queue: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
 
-    with _gen_lock:
-        if _generating:
-            raise HTTPException(status_code=409, detail="Generation already in progress")
-        _generating = True
-        _stop_event.clear()
-        _gen_thread = threading.Thread(
-            target=_run_generation,
-            args=(engine, prompt, max_new_tokens, temperature, top_p, queue, loop),
+    def emit(event: dict[str, Any] | None) -> None:
+        try:
+            loop.call_soon_threadsafe(queue.put_nowait, event)
+        except RuntimeError:
+            # Event loop already closed (server shutting down) — nobody is listening.
+            pass
+
+    params = GenerationParams(prompt, max_new_tokens, temperature, top_p)
+    try:
+        threading.Thread(
+            target=run_generation,
+            args=(engine, controller, stop, params, emit, _hf_token_present()),
             name="steering-gen",
             daemon=True,
-        )
-        _gen_thread.start()
+        ).start()
+    except Exception:
+        controller.finish(stop)
+        raise
 
     async def event_source() -> AsyncIterator[str]:
         try:
+            yield ": connected\n\n"
             while True:
-                item = await queue.get()
+                try:
+                    item = await asyncio.wait_for(queue.get(), timeout=SSE_KEEPALIVE_SECONDS)
+                except asyncio.TimeoutError:
+                    yield ": keepalive\n\n"
+                    continue
                 if item is None:
                     break
-                yield f"data: {json.dumps(item)}\n\n"
-                if item.get("done"):
-                    # drain sentinel
-                    continue
-        except asyncio.CancelledError:
-            _stop_event.set()
-            raise
+                yield _sse(item)
+        finally:
+            # Client went away (or we finished): make sure the worker winds down.
+            stop.set()
 
     return StreamingResponse(
         event_source(),
@@ -351,7 +258,7 @@ async def stream(
     )
 
 
-@app.post("/api/load")
+@app.post("/api/load", response_model=StatusResponse)
 def load_model() -> StatusResponse:
     """Explicit load endpoint (useful with STEERING_LAZY_LOAD=1)."""
     engine = get_engine()
