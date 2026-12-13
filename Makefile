@@ -1,13 +1,15 @@
 # Activation Steering — developer entrypoints.  `make help` lists targets.
 PYTHON ?= python3
 VENV   ?= backend/.venv
-PY     := $(abspath $(VENV))/bin/python
-PIP    := $(abspath $(VENV))/bin/pip
+# Use the venv when it exists, otherwise whatever $(PYTHON) is on PATH (e.g. CI, system pip).
+PY     = $(if $(wildcard $(VENV)/bin/python),$(abspath $(VENV))/bin/python,$(PYTHON))
+PIP    = $(PY) -m pip
+RUFF   = $(PY) -m ruff
 BACKEND_PORT  ?= 8000
 FRONTEND_PORT ?= 3000
 
 .DEFAULT_GOAL := help
-.PHONY: help setup setup-mock setup-backend setup-backend-mock setup-frontend extract extract-stubs \
+.PHONY: venv help setup setup-mock setup-backend setup-backend-mock setup-frontend extract extract-stubs \
         backend frontend dev mock mock-backend test test-backend test-frontend lint typecheck build clean
 
 help:  ## Show this help
@@ -17,13 +19,13 @@ setup: setup-backend setup-frontend  ## Install everything (backend venv incl. t
 
 setup-mock: setup-backend-mock setup-frontend  ## Install only what demo mode needs (no torch)
 
-$(PY):
-	$(PYTHON) -m venv $(VENV)
+venv:
+	@test -x $(VENV)/bin/python || $(PYTHON) -m venv $(VENV)
 
-setup-backend: $(PY)  ## Backend venv with full requirements (torch, transformers)
+setup-backend: venv  ## Backend venv with full requirements (torch, transformers)
 	$(PIP) install -r backend/requirements.txt -r backend/requirements-dev.txt
 
-setup-backend-mock: $(PY)  ## Backend venv with the light mock-mode requirements
+setup-backend-mock: venv  ## Backend venv with the light mock-mode requirements
 	$(PIP) install -r backend/requirements-dev.txt
 
 setup-frontend:  ## npm install
@@ -62,7 +64,7 @@ test-backend:  ## pytest (STEERING_MOCK=1; torch tests auto-skip when torch is a
 	cd backend && STEERING_MOCK=1 $(PY) -m pytest -q
 
 lint:  ## ruff + next lint
-	cd backend && $(abspath $(VENV))/bin/ruff check .
+	cd backend && $(RUFF) check .
 	cd frontend && npm run lint
 
 typecheck:  ## tsc --noEmit
