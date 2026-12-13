@@ -74,7 +74,7 @@ $$
 h_\ell \leftarrow h_\ell + \Delta_\ell
 $$
 
-where $\alpha_c \in [-12, 12]$ are the live slider values and $w_\ell$ is a **smooth kernel across layers** that peaks at the target layer $\ell^\star$ (clamped to $\lfloor 0.65\,L \rfloor$ for an $L$-layer model) and fades to zero at the window edge $\ell^\star \pm s$. A Gaussian kernel is the canonical choice:
+where $\alpha_c \in [-12, 12]$ are the live slider values and $w_\ell$ is a **smooth kernel across layers** that peaks at the target layer $\ell^\star$ and fades to zero at the window edge $\ell^\star \pm s$. The configured target is layer 12 with $s=3$ (`TARGET_LAYER`, `LAYER_SPREAD`), clamped to $\lfloor 0.65\,L \rfloor$ for shallower models. For the default 18-layer `gemma-3-270m-it` that clamps the target to layer 11, so the steered window is **L8 to L14**. A Gaussian kernel is the canonical choice:
 
 $$
 w_\ell = \exp\!\left(-\frac{(\ell-\ell^\star)^2}{2\sigma^2}\right)
