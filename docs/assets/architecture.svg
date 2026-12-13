@@ -69,7 +69,7 @@
   <path d="M700 150V130H720" fill="none" stroke="#A78BFA" stroke-width="2"/>
   <text x="716" y="156" font-size="10" letter-spacing="2" fill="#A78BFA">ENGINE</text>
   <text x="716" y="180" font-size="17" font-weight="700" fill="#F2F2F5">SteeringEngine</text>
-  <text x="716" y="203" font-size="11.5" fill="#B0B0B8">forward hooks · L9–L15</text>
+  <text x="716" y="203" font-size="11.5" fill="#B0B0B8">forward hooks · L8–L14</text>
   <text x="716" y="221" font-size="11.5" fill="#B0B0B8">Gaussian layer weights w</text>
   <text x="716" y="239" font-size="11.5" fill="#6B6B73">thread-safe live α</text>
 </g>
@@ -98,8 +98,8 @@
 <!-- ============ HOOK STRIP ============ -->
 <g>
   <rect x="700" y="290" width="540" height="168" rx="6" fill="#0B0B0E" stroke="#222222"/>
-  <text x="716" y="312" font-size="10" letter-spacing="2" fill="#6B6B73">GEMMA DECODER LAYERS · RESIDUAL-STREAM HOOKS</text>
-  <text x="1224" y="312" text-anchor="end" font-size="10.5" fill="#A78BFA">w  ~  Gaussian(center L12)</text>
+  <text x="716" y="312" font-size="10" letter-spacing="2" fill="#6B6B73">GEMMA LAYERS · FORWARD HOOKS · L8–L14</text>
+  <text x="1224" y="312" text-anchor="end" font-size="10.5" fill="#A78BFA">w  ~  Gaussian(center = target)</text>
   <!-- weight bars L9..L15 (w = exp(-d^2 / 2*1.8^2)) -->
   <g fill="#A78BFA">
     <rect x="808" y="381" width="40" height="39" opacity="0.30" rx="2"/>
@@ -118,19 +118,19 @@
   <!-- layer cells L8..L16 -->
   <g text-anchor="middle" font-size="11">
     <g fill="none" stroke="#2A2A30"><rect x="712" y="426" width="44" height="22" rx="2"/><rect x="760" y="426" width="44" height="22" rx="2"/></g>
-    <text x="734" y="441" fill="#4A4A52">L7</text><text x="782" y="441" fill="#4A4A52">L8</text>
+    <text x="734" y="441" fill="#4A4A52">L6</text><text x="782" y="441" fill="#4A4A52">L7</text>
     <g fill="#A78BFA" fill-opacity="0.12" stroke="#A78BFA" stroke-opacity="0.7">
       <rect x="808" y="426" width="40" height="22" rx="2"/><rect x="856" y="426" width="40" height="22" rx="2"/><rect x="904" y="426" width="40" height="22" rx="2"/>
       <rect x="1000" y="426" width="40" height="22" rx="2"/><rect x="1048" y="426" width="40" height="22" rx="2"/><rect x="1096" y="426" width="40" height="22" rx="2"/>
     </g>
     <rect x="952" y="426" width="40" height="22" rx="2" fill="#F0C14A" fill-opacity="0.18" stroke="#F0C14A"/>
     <g fill="#E8E8EC">
-      <text x="828" y="441">L9</text><text x="876" y="441">L10</text><text x="924" y="441">L11</text>
-      <text x="1020" y="441">L13</text><text x="1068" y="441">L14</text><text x="1116" y="441">L15</text>
+      <text x="828" y="441">L8</text><text x="876" y="441">L9</text><text x="924" y="441">L10</text>
+      <text x="1020" y="441">L12</text><text x="1068" y="441">L13</text><text x="1116" y="441">L14</text>
     </g>
-    <text x="972" y="441" fill="#F0C14A" font-weight="700">L12</text>
+    <text x="972" y="441" fill="#F0C14A" font-weight="700">L11</text>
     <g fill="none" stroke="#2A2A30"><rect x="1144" y="426" width="44" height="22" rx="2"/><rect x="1192" y="426" width="40" height="22" rx="2"/></g>
-    <text x="1166" y="441" fill="#4A4A52">L16</text><text x="1212" y="441" fill="#4A4A52">L17</text>
+    <text x="1166" y="441" fill="#4A4A52">L15</text><text x="1212" y="441" fill="#4A4A52">L16</text>
   </g>
 </g>
 <!-- Engine -> strip, Gemma -> strip -->
@@ -145,6 +145,8 @@
   <text x="58" y="424" font-size="19" font-weight="700" fill="#F0C14A">Δℓ = wℓ · Σc αc · vc,ℓ</text>
   <text x="58" y="445" font-size="11" fill="#B0B0B8">c ∈ {tension, surprise, action, mystery}  ·  α ∈ [−12, +12]  ·  vc,ℓ unit-norm</text>
 </g>
+
+<text x="40" y="480" font-size="10.5" fill="#8A8A94"><tspan fill="#F0C14A">default 270m</tspan>: 18 layers, target L11 = int(18·0.65), window L8–L14  ·  <tspan fill="#A78BFA">deeper models</tspan>: target 12 ± 3 (L9–L15)</text>
 
 <!-- ============ OFFLINE CAA PIPELINE ============ -->
 <line x1="40" y1="494" x2="1240" y2="494" stroke="#222222"/>
@@ -167,7 +169,7 @@
   <text x="306" y="592" font-size="14" font-weight="700" fill="#F2F2F5">Forward pass</text>
   <text x="306" y="614" font-size="11" fill="#B0B0B8">Gemma, no steering</text>
   <text x="306" y="632" font-size="11" fill="#B0B0B8">capture final-token</text>
-  <text x="306" y="650" font-size="11" fill="#B0B0B8">residual h at L9–L15</text>
+  <text x="306" y="650" font-size="11" fill="#B0B0B8">residual h at L8–L14</text>
   <line x1="496" y1="602" x2="538" y2="602" stroke="#8A8A94" stroke-width="1.5" marker-end="url(#ah-grey)"/>
 
   <!-- step 3 -->

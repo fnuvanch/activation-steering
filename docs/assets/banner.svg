@@ -44,63 +44,57 @@
   <line x1="1058" y1="52" x2="1058" y2="322"/>
 </g>
 <g font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="10" fill="#4CC9F0" letter-spacing="1.5">
-  <text x="844" y="44">L9</text>
-  <text x="1058" y="44" text-anchor="end">L15</text>
+  <text x="844" y="44">L8</text>
+  <text x="1058" y="44" text-anchor="end">L14</text>
   <text x="951.0" y="44" text-anchor="middle" fill="#8A8A94">STEERED WINDOW</text>
 </g>
 <line x1="951.0" y1="62" x2="951.0" y2="322" stroke="#F0C14A" stroke-opacity="0.35" stroke-width="1"/>
 
 <!-- layer activation bars -->
 <g>
-<g id="L4">
+<g id="L3">
 <rect x="700" y="308" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="700" y="298" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="700" y="288" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
-<rect x="700" y="278" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
-<rect x="700" y="268" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
-<rect x="700" y="258" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
-<text x="711.0" y="338" text-anchor="middle" font-size="9" fill="#4A4A52" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">4</text>
+<text x="711.0" y="338" text-anchor="middle" font-size="9" fill="#4A4A52" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">3</text>
 </g>
-<g id="L5">
+<g id="L4">
 <rect x="730" y="308" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="730" y="298" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="730" y="288" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="730" y="278" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="730" y="268" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="730" y="258" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
-<rect x="730" y="248" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
-<text x="741.0" y="338" text-anchor="middle" font-size="9" fill="#4A4A52" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">5</text>
+<text x="741.0" y="338" text-anchor="middle" font-size="9" fill="#4A4A52" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">4</text>
 </g>
-<g id="L6">
+<g id="L5">
 <rect x="760" y="308" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="760" y="298" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="760" y="288" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="760" y="278" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="760" y="268" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
-<text x="771.0" y="338" text-anchor="middle" font-size="9" fill="#4A4A52" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">6</text>
+<rect x="760" y="258" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
+<rect x="760" y="248" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
+<text x="771.0" y="338" text-anchor="middle" font-size="9" fill="#4A4A52" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">5</text>
 </g>
-<g id="L7">
+<g id="L6">
 <rect x="790" y="308" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="790" y="298" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="790" y="288" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="790" y="278" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="790" y="268" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
-<rect x="790" y="258" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
-<text x="801.0" y="338" text-anchor="middle" font-size="9" fill="#4A4A52" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">7</text>
+<text x="801.0" y="338" text-anchor="middle" font-size="9" fill="#4A4A52" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">6</text>
 </g>
-<g id="L8">
+<g id="L7">
 <rect x="820" y="308" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="820" y="298" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="820" y="288" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="820" y="278" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="820" y="268" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="820" y="258" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
-<rect x="820" y="248" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
-<rect x="820" y="238" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
-<rect x="820" y="228" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
-<text x="831.0" y="338" text-anchor="middle" font-size="9" fill="#4A4A52" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">8</text>
+<text x="831.0" y="338" text-anchor="middle" font-size="9" fill="#4A4A52" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">7</text>
 </g>
-<g id="L9">
+<g id="L8">
 <rect x="850" y="308" width="22" height="7" rx="1.5" fill="#4CC9F0" opacity="0.53"/>
 <rect x="850" y="298" width="22" height="7" rx="1.5" fill="#55CCF1" opacity="0.55"/>
 <rect x="850" y="288" width="22" height="7" rx="1.5" fill="#5DCEF2" opacity="0.56"/>
@@ -113,9 +107,9 @@
 <rect x="850" y="218" width="22" height="7" rx="1.5" fill="#99E2F7" opacity="0.69"/>
 <rect x="850" y="208" width="22" height="7" rx="1.5" fill="#A2E4F8" opacity="0.71"/>
 <rect x="850" y="204" width="22" height="2" fill="#4CC9F0" opacity="0.9"><animate attributeName="opacity" values="0.35;1;0.35" dur="2.85s" begin="0.36s" repeatCount="indefinite"/></rect>
-<text x="861.0" y="338" text-anchor="middle" font-size="9" fill="#4CC9F0" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">9</text>
+<text x="861.0" y="338" text-anchor="middle" font-size="9" fill="#4CC9F0" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">8</text>
 </g>
-<g id="L10">
+<g id="L9">
 <rect x="880" y="308" width="22" height="7" rx="1.5" fill="#4CC9F0" opacity="0.59"/>
 <rect x="880" y="298" width="22" height="7" rx="1.5" fill="#53CBF1" opacity="0.60"/>
 <rect x="880" y="288" width="22" height="7" rx="1.5" fill="#59CDF1" opacity="0.62"/>
@@ -131,9 +125,9 @@
 <rect x="880" y="188" width="22" height="7" rx="1.5" fill="#9BE2F8" opacity="0.80"/>
 <rect x="880" y="178" width="22" height="7" rx="1.5" fill="#A2E4F8" opacity="0.82"/>
 <rect x="880" y="174" width="22" height="2" fill="#4CC9F0" opacity="0.9"><animate attributeName="opacity" values="0.35;1;0.35" dur="2.70s" begin="0.24s" repeatCount="indefinite"/></rect>
-<text x="891.0" y="338" text-anchor="middle" font-size="9" fill="#4CC9F0" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">10</text>
+<text x="891.0" y="338" text-anchor="middle" font-size="9" fill="#4CC9F0" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">9</text>
 </g>
-<g id="L11">
+<g id="L10">
 <rect x="910" y="308" width="22" height="7" rx="1.5" fill="#4CC9F0" opacity="0.65"/>
 <rect x="910" y="298" width="22" height="7" rx="1.5" fill="#51CBF1" opacity="0.67"/>
 <rect x="910" y="288" width="22" height="7" rx="1.5" fill="#57CCF1" opacity="0.68"/>
@@ -152,9 +146,9 @@
 <rect x="910" y="158" width="22" height="7" rx="1.5" fill="#9CE3F8" opacity="0.93"/>
 <rect x="910" y="148" width="22" height="7" rx="1.5" fill="#A2E4F8" opacity="0.94"/>
 <rect x="910" y="144" width="22" height="2" fill="#4CC9F0" opacity="0.9"><animate attributeName="opacity" values="0.35;1;0.35" dur="2.55s" begin="0.12s" repeatCount="indefinite"/></rect>
-<text x="921.0" y="338" text-anchor="middle" font-size="9" fill="#4CC9F0" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">11</text>
+<text x="921.0" y="338" text-anchor="middle" font-size="9" fill="#4CC9F0" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">10</text>
 </g>
-<g id="L12">
+<g id="L11">
 <rect x="940" y="308" width="22" height="7" rx="1.5" fill="#F0C14A" opacity="0.68"/>
 <rect x="940" y="298" width="22" height="7" rx="1.5" fill="#F1C34F" opacity="0.69"/>
 <rect x="940" y="288" width="22" height="7" rx="1.5" fill="#F2C554" opacity="0.71"/>
@@ -175,9 +169,9 @@
 <rect x="940" y="138" width="22" height="7" rx="1.5" fill="#FEE7A3" opacity="0.98"/>
 <rect x="940" y="128" width="22" height="7" rx="1.5" fill="#FFE9A8" opacity="1.00"/>
 <rect x="940" y="124" width="22" height="2" fill="#F0C14A" opacity="0.9"><animate attributeName="opacity" values="0.35;1;0.35" dur="2.40s" begin="0.00s" repeatCount="indefinite"/></rect>
-<text x="951.0" y="338" text-anchor="middle" font-size="9" fill="#F0C14A" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">12</text>
+<text x="951.0" y="338" text-anchor="middle" font-size="9" fill="#F0C14A" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">11</text>
 </g>
-<g id="L13">
+<g id="L12">
 <rect x="970" y="308" width="22" height="7" rx="1.5" fill="#A78BFA" opacity="0.65"/>
 <rect x="970" y="298" width="22" height="7" rx="1.5" fill="#AA8EFA" opacity="0.67"/>
 <rect x="970" y="288" width="22" height="7" rx="1.5" fill="#AC92FA" opacity="0.68"/>
@@ -196,9 +190,9 @@
 <rect x="970" y="158" width="22" height="7" rx="1.5" fill="#CDBCFD" opacity="0.93"/>
 <rect x="970" y="148" width="22" height="7" rx="1.5" fill="#D0C0FD" opacity="0.94"/>
 <rect x="970" y="144" width="22" height="2" fill="#4CC9F0" opacity="0.9"><animate attributeName="opacity" values="0.35;1;0.35" dur="2.55s" begin="0.12s" repeatCount="indefinite"/></rect>
-<text x="981.0" y="338" text-anchor="middle" font-size="9" fill="#4CC9F0" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">13</text>
+<text x="981.0" y="338" text-anchor="middle" font-size="9" fill="#4CC9F0" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">12</text>
 </g>
-<g id="L14">
+<g id="L13">
 <rect x="1000" y="308" width="22" height="7" rx="1.5" fill="#A78BFA" opacity="0.59"/>
 <rect x="1000" y="298" width="22" height="7" rx="1.5" fill="#AA8FFA" opacity="0.60"/>
 <rect x="1000" y="288" width="22" height="7" rx="1.5" fill="#AD93FA" opacity="0.62"/>
@@ -214,9 +208,9 @@
 <rect x="1000" y="188" width="22" height="7" rx="1.5" fill="#CDBCFD" opacity="0.80"/>
 <rect x="1000" y="178" width="22" height="7" rx="1.5" fill="#D0C0FD" opacity="0.82"/>
 <rect x="1000" y="174" width="22" height="2" fill="#4CC9F0" opacity="0.9"><animate attributeName="opacity" values="0.35;1;0.35" dur="2.70s" begin="0.24s" repeatCount="indefinite"/></rect>
-<text x="1011.0" y="338" text-anchor="middle" font-size="9" fill="#4CC9F0" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">14</text>
+<text x="1011.0" y="338" text-anchor="middle" font-size="9" fill="#4CC9F0" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">13</text>
 </g>
-<g id="L15">
+<g id="L14">
 <rect x="1030" y="308" width="22" height="7" rx="1.5" fill="#A78BFA" opacity="0.53"/>
 <rect x="1030" y="298" width="22" height="7" rx="1.5" fill="#AB90FA" opacity="0.55"/>
 <rect x="1030" y="288" width="22" height="7" rx="1.5" fill="#AF96FB" opacity="0.56"/>
@@ -229,9 +223,9 @@
 <rect x="1030" y="218" width="22" height="7" rx="1.5" fill="#CCBBFC" opacity="0.69"/>
 <rect x="1030" y="208" width="22" height="7" rx="1.5" fill="#D0C0FD" opacity="0.71"/>
 <rect x="1030" y="204" width="22" height="2" fill="#4CC9F0" opacity="0.9"><animate attributeName="opacity" values="0.35;1;0.35" dur="2.85s" begin="0.36s" repeatCount="indefinite"/></rect>
-<text x="1041.0" y="338" text-anchor="middle" font-size="9" fill="#4CC9F0" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">15</text>
+<text x="1041.0" y="338" text-anchor="middle" font-size="9" fill="#4CC9F0" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">14</text>
 </g>
-<g id="L16">
+<g id="L15">
 <rect x="1060" y="308" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="1060" y="298" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="1060" y="288" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
@@ -239,33 +233,33 @@
 <rect x="1060" y="268" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="1060" y="258" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="1060" y="248" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
-<rect x="1060" y="238" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
-<text x="1071.0" y="338" text-anchor="middle" font-size="9" fill="#4A4A52" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">16</text>
+<text x="1071.0" y="338" text-anchor="middle" font-size="9" fill="#4A4A52" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">15</text>
 </g>
-<g id="L17">
+<g id="L16">
 <rect x="1090" y="308" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="1090" y="298" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="1090" y="288" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="1090" y="278" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
-<text x="1101.0" y="338" text-anchor="middle" font-size="9" fill="#4A4A52" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">17</text>
+<rect x="1090" y="268" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
+<rect x="1090" y="258" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
+<rect x="1090" y="248" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
+<rect x="1090" y="238" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
+<text x="1101.0" y="338" text-anchor="middle" font-size="9" fill="#4A4A52" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">16</text>
 </g>
-<g id="L18">
+<g id="L17">
 <rect x="1120" y="308" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="1120" y="298" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="1120" y="288" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
-<text x="1131.0" y="338" text-anchor="middle" font-size="9" fill="#4A4A52" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">18</text>
+<rect x="1120" y="278" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
+<text x="1131.0" y="338" text-anchor="middle" font-size="9" fill="#4A4A52" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">17</text>
 </g>
-<g id="L19">
+<g id="L18">
 <rect x="1150" y="308" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="1150" y="298" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="1150" y="288" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
-<rect x="1150" y="278" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
-<rect x="1150" y="268" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
-<rect x="1150" y="258" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
-<rect x="1150" y="248" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
-<text x="1161.0" y="338" text-anchor="middle" font-size="9" fill="#4A4A52" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">19</text>
+<text x="1161.0" y="338" text-anchor="middle" font-size="9" fill="#4A4A52" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">18</text>
 </g>
-<g id="L20">
+<g id="L19">
 <rect x="1180" y="308" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="1180" y="298" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="1180" y="288" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
@@ -273,8 +267,7 @@
 <rect x="1180" y="268" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="1180" y="258" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
 <rect x="1180" y="248" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
-<rect x="1180" y="238" width="22" height="7" rx="1.5" fill="#FFFFFF" opacity="0.10"/>
-<text x="1191.0" y="338" text-anchor="middle" font-size="9" fill="#4A4A52" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">20</text>
+<text x="1191.0" y="338" text-anchor="middle" font-size="9" fill="#4A4A52" font-family="'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">19</text>
 </g>
 </g>
 <line x1="688" y1="321" x2="1214" y2="321" stroke="#FFFFFF" stroke-opacity="0.25"/>

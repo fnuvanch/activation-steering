@@ -12,8 +12,8 @@ W, H = 1280, 420
 AMBER, CYAN, VIOLET, RED = "#F0C14A", "#4CC9F0", "#A78BFA", "#E85D4C"
 MONO = "'JetBrains Mono','SF Mono','Cascadia Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace"
 
-LAYERS = list(range(4, 21))  # L04..L20
-TARGET, SPREAD = 12, 3
+LAYERS = list(range(3, 20))  # L03..L19
+TARGET, SPREAD = 11, 3
 COL_W, COL_GAP = 22, 8
 BAR_X0 = 700
 BASE_Y = 318
@@ -143,8 +143,8 @@ def main() -> None:
   <line x1="{x_hi}" y1="52" x2="{x_hi}" y2="{BASE_Y + 4}"/>
 </g>
 <g font-family="{MONO}" font-size="10" fill="{CYAN}" letter-spacing="1.5">
-  <text x="{x_lo}" y="44">L9</text>
-  <text x="{x_hi}" y="44" text-anchor="end">L15</text>
+  <text x="{x_lo}" y="44">L8</text>
+  <text x="{x_hi}" y="44" text-anchor="end">L14</text>
   <text x="{(x_lo + x_hi) / 2}" y="44" text-anchor="middle" fill="#8A8A94">STEERED WINDOW</text>
 </g>
 <line x1="{x_c}" y1="62" x2="{x_c}" y2="{BASE_Y + 4}" stroke="{AMBER}" stroke-opacity="0.35" stroke-width="1"/>
