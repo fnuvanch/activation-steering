@@ -11,7 +11,6 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 
-from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
@@ -23,17 +22,12 @@ from config import (
     DEFAULT_TOP_P,
     MAX_ALPHA,
     MODEL_ID,
-    PROJECT_ROOT,
     cors_origins,
     is_mock,
 )
 from diagnostics import build_warnings
 from engine_factory import get_engine
 from generation import GenerationController, GenerationParams, run_generation
-
-# Load .env from repo root (and cwd) before engine init
-load_dotenv(PROJECT_ROOT / ".env")
-load_dotenv()
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger("steering.api")
