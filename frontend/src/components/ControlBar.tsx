@@ -1,5 +1,9 @@
 "use client";
 
+import type { Connection } from "@/hooks/useBackendStatus";
+import type { StatusResponse } from "@/lib/types";
+import { StatusBadge } from "./StatusBadge";
+
 interface ControlBarProps {
   prompt: string;
   onPromptChange: (v: string) => void;
@@ -7,7 +11,19 @@ interface ControlBarProps {
   onGenerate: () => void;
   onStop: () => void;
   onReset: () => void;
-  statusLabel: string;
+  connection: Connection;
+  status: StatusResponse | null;
+}
+
+const BUTTON =
+  "border border-hud-border bg-[#121218] px-3 py-2 font-mono text-[11px] uppercase tracking-wider disabled:cursor-not-allowed disabled:opacity-40";
+
+function Kbd({ children }: { children: string }) {
+  return (
+    <kbd className="ml-2 rounded-sm border border-hud-border px-1 text-[9px] normal-case text-hud-muted">
+      {children}
+    </kbd>
+  );
 }
 
 export function ControlBar({
@@ -17,8 +33,12 @@ export function ControlBar({
   onGenerate,
   onStop,
   onReset,
-  statusLabel,
+  connection,
+  status,
 }: ControlBarProps) {
+  const offline = connection !== "online";
+  const canGenerate = !streaming && !offline && prompt.trim().length > 0;
+
   return (
     <header className="flex flex-wrap items-center gap-3 border-b border-hud-border px-4 py-3">
       <div className="mr-2 flex items-center gap-2">
@@ -28,9 +48,9 @@ export function ControlBar({
           <line x1="9" y1="2" x2="9" y2="5" stroke="#E8E8EC" strokeWidth="1" />
           <line x1="9" y1="13" x2="9" y2="16" stroke="#E8E8EC" strokeWidth="1" />
         </svg>
-        <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-hud-text">
+        <h1 className="font-mono text-[11px] font-normal uppercase tracking-[0.22em] text-hud-text">
           Activation Steer
-        </span>
+        </h1>
       </div>
 
       <input
@@ -38,10 +58,14 @@ export function ControlBar({
         value={prompt}
         onChange={(e) => onPromptChange(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && !streaming) onGenerate();
+          if (e.key === "Enter" && !e.nativeEvent.isComposing && canGenerate) {
+            e.preventDefault();
+            onGenerate();
+          }
         }}
         placeholder="Prompt…"
-        className="min-w-[220px] flex-1 border border-hud-border bg-[#0B0B0E] px-3 py-2 font-mono text-sm text-hud-text outline-none placeholder:text-hud-muted focus:border-[#444]"
+        maxLength={4000}
+        className="min-w-[220px] flex-1 border border-hud-border bg-[#0B0B0E] px-3 py-2 font-mono text-sm text-hud-text outline-none placeholder:text-hud-muted focus:border-[#444] disabled:opacity-60"
         disabled={streaming}
         aria-label="Generation prompt"
       />
@@ -50,30 +74,37 @@ export function ControlBar({
         <button
           type="button"
           onClick={onGenerate}
-          disabled={streaming || prompt.trim().length === 0}
-          className="border border-hud-border bg-[#121218] px-3 py-2 font-mono text-[11px] uppercase tracking-wider text-hud-text enabled:hover:border-[#555] disabled:opacity-40"
+          disabled={!canGenerate}
+          title={offline ? "Backend is offline" : "Generate (Enter)"}
+          className={`${BUTTON} text-hud-text enabled:hover:border-[#555]`}
         >
-          Generate / Stream
+          Generate
+          <Kbd>↵</Kbd>
         </button>
         <button
           type="button"
           onClick={onStop}
           disabled={!streaming}
-          className="border border-hud-border bg-[#121218] px-3 py-2 font-mono text-[11px] uppercase tracking-wider text-hud-tension enabled:hover:border-hud-tension disabled:opacity-40"
+          title="Stop generation (Esc)"
+          className={`${BUTTON} text-hud-tension enabled:hover:border-hud-tension`}
         >
           Stop
+          <Kbd>Esc</Kbd>
         </button>
         <button
           type="button"
           onClick={onReset}
-          disabled={streaming}
-          className="border border-hud-border bg-[#121218] px-3 py-2 font-mono text-[11px] uppercase tracking-wider text-hud-muted enabled:hover:border-[#555] disabled:opacity-40"
+          disabled={offline}
+          title="Zero all steering vectors"
+          className={`${BUTTON} text-hud-muted enabled:hover:border-[#555]`}
         >
           Reset Vectors
         </button>
       </div>
 
-      <div className="ml-auto font-mono text-[10px] text-hud-muted">{statusLabel}</div>
+      <div className="ml-auto">
+        <StatusBadge connection={connection} status={status} />
+      </div>
     </header>
   );
 }

@@ -24,8 +24,15 @@ export interface SteerResponse {
   max_alpha: number;
 }
 
+export interface StatusWarning {
+  level: "info" | "warning" | "error";
+  code: string;
+  message: string;
+}
+
 export interface StatusResponse {
   ready: boolean;
+  loading: boolean;
   model_id: string;
   device: string;
   dtype: string;
@@ -39,17 +46,22 @@ export interface StatusResponse {
   vectors_dir: string;
   generating: boolean;
   hf_token_present: boolean;
+  mock: boolean;
+  vectors_missing: string[];
+  vectors_stub: boolean;
+  warnings: StatusWarning[];
 }
 
 export interface StreamEvent {
-  type: "token" | "done" | "error";
-  token: string;
-  alphas: Alphas;
-  layer_readouts: LayerReadouts;
-  intensity: number;
+  type: "token" | "done" | "error" | "status";
+  token?: string;
+  alphas?: Alphas;
+  layer_readouts?: LayerReadouts;
+  intensity?: number;
   done: boolean;
   message?: string;
   stopped?: boolean;
+  tokens?: number;
 }
 
 export interface TokenRecord {

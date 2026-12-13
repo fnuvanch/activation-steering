@@ -83,3 +83,33 @@ body {
 .caret-blink {
   animation: caret-blink 1s step-end infinite;
 }
+
+@keyframes shimmer {
+  0% {
+    background-position: -200px 0;
+  }
+  100% {
+    background-position: calc(200px + 100%) 0;
+  }
+}
+
+.skeleton {
+  display: inline-block;
+  border: 1px solid #1c1c22;
+  background-color: #101015;
+  background-image: linear-gradient(90deg, transparent, rgba(232, 232, 236, 0.06), transparent);
+  background-repeat: no-repeat;
+  background-size: 200px 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+kbd {
+  font-family: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .caret-blink {
+    animation: none;
+  }
+}

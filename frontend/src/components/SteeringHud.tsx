@@ -1,17 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { fetchStatus, postReset, postSteer, postStop, streamUrl } from "@/lib/api";
-import {
-  ZERO_ALPHAS,
-  dominantConcept,
-  type Alphas,
-  type LayerReadouts,
-  type StatusResponse,
-  type StreamEvent,
-  type TokenRecord,
-} from "@/lib/types";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { postReset } from "@/lib/api";
+import { ZERO_ALPHAS, type Alphas, type LayerReadouts, type StatusResponse } from "@/lib/types";
+import { useBackendStatus } from "@/hooks/useBackendStatus";
+import { useGeneration } from "@/hooks/useGeneration";
 import { useThrottledSteer } from "@/hooks/useThrottledSteer";
+import { Banner } from "./Banner";
 import { ConceptSliders } from "./ConceptSliders";
 import { ControlBar } from "./ControlBar";
 import { LayerReadouts as LayerPanel } from "./LayerReadouts";
@@ -26,203 +21,132 @@ export function SteeringHud() {
   const [prompt, setPrompt] = useState(DEFAULT_PROMPT);
   const [alphas, setAlphas] = useState<Alphas>({ ...ZERO_ALPHAS });
   const [readouts, setReadouts] = useState<LayerReadouts>({});
-  const [tokens, setTokens] = useState<TokenRecord[]>([]);
-  const [streaming, setStreaming] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [maxAlpha, setMaxAlpha] = useState(12);
-  const [status, setStatus] = useState<StatusResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const tokenId = useRef(0);
-  const abortRef = useRef<AbortController | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [dismissed, setDismissed] = useState<Set<string>>(new Set());
 
-  const refreshStatus = useCallback(async () => {
-    try {
-      const s = await fetchStatus();
-      setStatus(s);
-      setMaxAlpha(s.max_alpha);
-      setAlphas({ ...ZERO_ALPHAS, ...s.alphas });
-      setReadouts(s.layer_readouts ?? {});
-      setError(s.load_error);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    }
+  const adoptServerState = useCallback((s: StatusResponse) => {
+    setMaxAlpha(s.max_alpha);
+    setAlphas({ ...ZERO_ALPHAS, ...s.alphas });
+    setReadouts(s.layer_readouts ?? {});
   }, []);
 
+  const { status, connection, reconnects, hydrated, refresh } = useBackendStatus(adoptServerState);
+  const gen = useGeneration({ onReadouts: setReadouts });
+
+  const onSteerAck = useCallback((_a: Alphas, r: LayerReadouts) => setReadouts(r), []);
+  useThrottledSteer(alphas, hydrated && connection === "online", onSteerAck, reconnects);
+
+  const generate = useCallback(() => {
+    if (gen.streaming || connection !== "online" || prompt.trim().length === 0) return;
+    setActionError(null);
+    void gen.start(prompt.trim(), alphas).finally(() => void refresh());
+  }, [gen, connection, prompt, alphas, refresh]);
+
+  const stop = useCallback(() => void gen.stop(), [gen]);
+
+  // Global shortcuts: Esc stops, Ctrl/Cmd+Enter generates from anywhere.
   useEffect(() => {
-    void refreshStatus();
-    const id = setInterval(() => {
-      if (!streaming) void refreshStatus();
-    }, 8000);
-    return () => clearInterval(id);
-  }, [refreshStatus, streaming]);
-
-  const onSteerAck = useCallback((a: Alphas, r: LayerReadouts) => {
-    setReadouts(r);
-    // Keep local alphas as source of truth while dragging; ack only updates readouts.
-    void a;
-  }, []);
-
-  useThrottledSteer(alphas, dragging || streaming, onSteerAck);
-
-  // Also push alphas when not dragging but values changed via reset etc.
-  useEffect(() => {
-    if (dragging) return;
-    // one-shot sync when alphas settle outside drag (handled by reset / pad release)
-  }, [alphas, dragging]);
-
-  const statusLabel = useMemo(() => {
-    if (!status) return "connecting…";
-    const bits = [
-      status.ready ? "model ready" : "model offline",
-      status.model_id.split("/").pop() ?? status.model_id,
-      status.device,
-      status.hf_token_present ? "HF_TOKEN ok" : "HF_TOKEN missing",
-    ];
-    return bits.join(" · ");
-  }, [status]);
-
-  const handleGenerate = async () => {
-    if (streaming || prompt.trim().length === 0) return;
-    setError(null);
-    setTokens([]);
-    tokenId.current = 0;
-    setStreaming(true);
-
-    // Push current alphas before stream starts
-    try {
-      await postSteer(alphas);
-    } catch {
-      /* continue; stream may still work with zeros */
-    }
-
-    const url = streamUrl(prompt.trim());
-    const controller = new AbortController();
-    abortRef.current = controller;
-
-    try {
-      const res = await fetch(url, {
-        signal: controller.signal,
-        headers: { Accept: "text/event-stream" },
-      });
-      if (!res.ok || !res.body) {
-        throw new Error(`stream failed: ${res.status}`);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && gen.streaming) {
+        e.preventDefault();
+        stop();
+      } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        generate();
       }
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const parts = buffer.split("\n\n");
-        buffer = parts.pop() ?? "";
-        for (const chunk of parts) {
-          const line = chunk
-            .split("\n")
-            .map((l) => l.trim())
-            .find((l) => l.startsWith("data:"));
-          if (!line) continue;
-          const payload = line.slice(5).trim();
-          if (!payload) continue;
-          let evt: StreamEvent;
-          try {
-            evt = JSON.parse(payload) as StreamEvent;
-          } catch {
-            continue;
-          }
-          if (evt.alphas) {
-            // Live server alphas / intensity for highlighting; don't fight the pad
-            setReadouts(evt.layer_readouts ?? {});
-          }
-          if (evt.type === "token" && evt.token) {
-            const id = tokenId.current++;
-            const a = evt.alphas ?? alphas;
-            setTokens((prev) => [
-              ...prev,
-              {
-                id,
-                text: evt.token,
-                alphas: a,
-                dominant: dominantConcept(a),
-                intensity: evt.intensity ?? 0,
-              },
-            ]);
-          }
-          if (evt.type === "error") {
-            setError(evt.message ?? "generation error");
-          }
-          if (evt.done) {
-            setStreaming(false);
-          }
-        }
-      }
-    } catch (err) {
-      if ((err as Error).name !== "AbortError") {
-        setError(err instanceof Error ? err.message : String(err));
-      }
-    } finally {
-      setStreaming(false);
-      abortRef.current = null;
-      void refreshStatus();
-    }
-  };
-
-  const handleStop = async () => {
-    abortRef.current?.abort();
-    try {
-      await postStop();
-    } catch {
-      /* ignore */
-    }
-    setStreaming(false);
-  };
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [gen.streaming, stop, generate]);
 
   const handleReset = async () => {
     try {
       const res = await postReset();
       setAlphas({ ...ZERO_ALPHAS, ...res.alphas });
       setReadouts(res.layer_readouts);
+      setActionError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setActionError(err instanceof Error ? err.message : String(err));
     }
   };
+
+  const warnings = useMemo(
+    () => (status?.warnings ?? []).filter((w) => !dismissed.has(w.code)),
+    [status, dismissed],
+  );
+  const error = gen.error ?? actionError;
 
   return (
     <div className="flex h-screen min-h-[640px] flex-col bg-hud-bg text-hud-text">
       <ControlBar
         prompt={prompt}
         onPromptChange={setPrompt}
-        streaming={streaming}
-        onGenerate={() => void handleGenerate()}
-        onStop={() => void handleStop()}
+        streaming={gen.streaming}
+        onGenerate={generate}
+        onStop={stop}
         onReset={() => void handleReset()}
-        statusLabel={statusLabel}
+        connection={connection}
+        status={status}
       />
 
-      {error ? (
-        <div className="border-b border-hud-border bg-[#140E0E] px-4 py-2 font-mono text-[11px] text-hud-tension">
-          {error}
-          {!status?.hf_token_present ? (
-            <span className="text-hud-muted">
-              {" "}
-              — Set HF_TOKEN in repo-root .env (see .env.example) and accept the Gemma license.
-            </span>
-          ) : null}
-        </div>
+      {connection === "offline" ? (
+        <Banner
+          level="error"
+          action={
+            <button
+              type="button"
+              onClick={() => void refresh()}
+              className="border border-current px-2 uppercase tracking-wider hover:text-hud-text"
+            >
+              Retry now
+            </button>
+          }
+        >
+          {hydrated
+            ? "Lost connection to the backend — retrying automatically. Your sliders will re-sync on reconnect."
+            : "Cannot reach the backend on port 8000. Start it with `make backend` (or `make mock` for the demo) — retrying automatically."}
+        </Banner>
       ) : null}
 
+      {error ? (
+        <Banner
+          level="error"
+          onDismiss={() => {
+            gen.clearError();
+            setActionError(null);
+          }}
+        >
+          {error}
+        </Banner>
+      ) : null}
+
+      {warnings.map((w) => (
+        <Banner
+          key={w.code}
+          level={w.level}
+          onDismiss={() => setDismissed((prev) => new Set(prev).add(w.code))}
+        >
+          {w.message}
+        </Banner>
+      ))}
+
       <div className="flex min-h-0 flex-1">
-        <LayerPanel readouts={readouts} from={8} to={16} />
+        <LayerPanel readouts={readouts} layers={status?.layers} loading={!hydrated} />
 
         <main className="flex min-w-0 flex-1 flex-col">
-          <ReticleFrame className="min-h-0 flex-1 m-3" label="output">
-            <TokenStream tokens={tokens} streaming={streaming} />
+          <ReticleFrame className="m-3 min-h-0 flex-1" label="output">
+            <TokenStream
+              tokens={gen.tokens}
+              phase={gen.phase}
+              notice={gen.notice}
+              tokensPerSecond={gen.tokensPerSecond}
+            />
           </ReticleFrame>
 
           <div className="grid grid-cols-1 gap-4 border-t border-hud-border p-4 md:grid-cols-[auto_1fr]">
-            <ReticleFrame className="p-3 w-fit" label="xy">
+            <ReticleFrame className="w-fit p-3" label="xy">
               <SteeringPad
                 alphas={alphas}
                 maxAlpha={maxAlpha}
