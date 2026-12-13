@@ -14,7 +14,7 @@ make setup-mock   # backend venv (no torch) + frontend deps
 make mock         # API on :8000 (STEERING_MOCK=1), HUD on :3000
 ```
 
-Run `make help` for every target. To work against a real model, run `make setup` instead (installs PyTorch and Transformers), `export HF_TOKEN=...`, then `make extract` and `make dev`. See the [README](README.md#quickstart) for details, and [`backend/MOCK.md`](backend/MOCK.md) for what demo mode simulates.
+Run `make help` for every target. To work against a real model, run `make setup` instead (installs PyTorch and Transformers), `cp .env.example .env` and set `HF_TOKEN` there, then `make extract` and `make dev`. See the [README](README.md#quickstart) for details, and [`backend/MOCK.md`](backend/MOCK.md) for what demo mode simulates.
 
 ## Before you open a pull request
 

@@ -141,9 +141,11 @@ Open http://localhost:3000. A lightweight stand-in for the model streams text th
 1. **Get access to the model.** The default `google/gemma-3-270m-it` is gated: accept its license on the [model card](https://huggingface.co/google/gemma-3-270m-it), then create a [token](https://huggingface.co/settings/tokens).
 
    ```bash
-   export HF_TOKEN=hf_...          # needed by `make extract`
-   cp .env.example .env            # optional: the API also reads HF_TOKEN from .env
+   cp .env.example .env
+   # edit .env: set HF_TOKEN=hf_... (and optionally MODEL_ID)
    ```
+
+   `.env` (repo root or `backend/`) is loaded by the API, `make extract`, and the tests; real environment variables take precedence over it, and `backend/.env` over the root one.
 
 2. **Install** the full backend (PyTorch, Transformers) and the frontend.
 
@@ -171,14 +173,13 @@ To boot the API without loading weights (UI wiring only), set `STEERING_LAZY_LOA
 
 ## Swapping models
 
-Export `MODEL_ID` in your shell, then re-run extraction so the vectors match the new model's hidden size and depth:
+Set `MODEL_ID` in `.env` (for example `MODEL_ID=google/gemma-3-1b-it`), then re-run extraction so the vectors match the new model's hidden size and depth:
 
 ```bash
-export MODEL_ID=google/gemma-3-1b-it
 make extract && make dev
 ```
 
-> `MODEL_ID` is read from the process environment, so export it rather than putting it in `.env`.
+A one-off override also works: `MODEL_ID=google/gemma-3-1b-it make extract`.
 
 | Model | Notes |
 | --- | --- |
