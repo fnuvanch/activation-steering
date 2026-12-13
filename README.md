@@ -12,39 +12,54 @@
 [![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
 [![Transformers](https://img.shields.io/badge/%F0%9F%A4%97%20Transformers-FFD21E?logoColor=black)](https://github.com/huggingface/transformers)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/fnuvanch/activation-steering/actions/workflows/ci.yml/badge.svg)](https://github.com/fnuvanch/activation-steering/actions/workflows/ci.yml)
+[![CI](https://github.com/fnuvanch/activation-steering/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/fnuvanch/activation-steering/actions/workflows/ci.yml)
+
+<br />
+
+<img src="docs/assets/demo.gif" alt="Demo: dragging the steering pad changes the tone of a streaming story mid-sentence" width="88%" />
+
+<sub>Demo mode: dragging the pad re-tones the story while tokens stream. No model download needed.</sub>
+
+<br /><br />
+
+<b><a href="#quickstart">Quickstart</a></b> &nbsp;|&nbsp;
+<b><a href="#how-it-works">How it works</a></b> &nbsp;|&nbsp;
+<b><a href="#api-reference">API</a></b> &nbsp;|&nbsp;
+<b><a href="#roadmap">Roadmap</a></b>
 
 </div>
 
 Activation Steering is a from-scratch implementation of **Contrastive Activation Addition (CAA)** with a streaming FastAPI backend and a Next.js control surface. You move a point on a 2D pad, and while the model is mid-sentence the residual stream is nudged along learned concept directions: **tension**, **surprise**, **action**, **mystery**. The story changes tone *within the same generation*, with no re-prompting, no fine-tuning, and no restart.
 
-It runs on a laptop CPU (Intel Mac, 16 GB, no CUDA) using a 270M-parameter model.
+It runs on a laptop CPU (Intel Mac, 16 GB, no CUDA) using a 270M-parameter model, and the whole stack can be tried without downloading any weights:
 
-<p align="center">
-  <img src="docs/assets/demo.gif" alt="Demo: dragging the steering pad changes the tone of a streaming story" width="85%" />
-</p>
+```bash
+git clone https://github.com/fnuvanch/activation-steering.git && cd activation-steering
+make setup-mock && make mock      # then open http://localhost:3000
+```
 
 ## Why this is cool
 
 - **Steering, not prompting.** Behavior is controlled by adding vectors to hidden states during the forward pass. The prompt never changes.
 - **Truly live.** Alphas are updated at 40 ms granularity from the UI and picked up by forward hooks on the very next token, so you can steer mid-sentence.
 - **Interpretability you can see.** The HUD shows signed per-layer readouts and colors every streamed token by the dominant active concept.
-- **Runs anywhere.** CPU-only, `float32`, a 270M model by default. A mock mode lets you try the entire stack with zero downloads.
+- **Runs anywhere.** CPU-only, `float32`, a 270M model by default. A demo mode (`make mock`) lets you try the entire stack with zero downloads, and is what CI runs.
 - **Model-agnostic.** Swap `MODEL_ID` to any Hugging Face decoder-only model with a standard layer stack; vectors are re-extracted in one command.
 - **Small and readable.** The whole steering core is a single ~400-line engine plus a ~400-line extractor, with no steering library hidden underneath.
 
 ## Screenshots
 
-<table>
-  <tr>
-    <td width="60%"><img src="docs/assets/hud-screenshot.png" alt="The steering HUD: streamed tokens colored by concept, with per-layer readouts" /></td>
-    <td width="40%"><img src="docs/assets/steering-pad.png" alt="The 2D steering pad: tension on X, surprise on Y" /></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>HUD: token stream colored by dominant concept, live layer readouts</sub></td>
-    <td align="center"><sub>Steering pad: tension (X) x surprise (Y), plus action and mystery sliders</sub></td>
-  </tr>
-</table>
+The HUD in demo mode (note the `DEMO MODE` badge): tokens are colored by the dominant active concept, and the left rail shows signed per-layer readouts across the steered window (L08 to L14 for the default model).
+
+<p align="center">
+  <img src="docs/assets/hud-screenshot.png" alt="The steering HUD: streamed tokens colored by concept, with per-layer readouts, steering pad and sliders" width="100%" />
+</p>
+
+The control surface: a 2D pad for tension (X) and surprise (Y), plus sliders for action and mystery, with exact values below.
+
+<p align="center">
+  <img src="docs/assets/steering-pad.png" alt="The 2D steering pad and axis sliders" width="100%" />
+</p>
 
 ## Architecture
 
@@ -74,17 +89,18 @@ $$
 h_\ell \leftarrow h_\ell + \Delta_\ell
 $$
 
-where $\alpha_c \in [-12, 12]$ are the live slider values and $w_\ell$ is a **smooth kernel across layers** that peaks at the target layer $\ell^\star$ and fades to zero at the window edge $\ell^\star \pm s$. The configured target is layer 12 with $s=3$ (`TARGET_LAYER`, `LAYER_SPREAD`), clamped to $\lfloor 0.65\,L \rfloor$ for shallower models. For the default 18-layer `gemma-3-270m-it` that clamps the target to layer 11, so the steered window is **L8 to L14**. A Gaussian kernel is the canonical choice:
+where $\alpha_c \in [-12, 12]$ are the live slider values and $w_\ell$ is a **Gaussian kernel across layers**, centered on the target layer $\ell^\star$ and truncated to the hooked window:
 
 $$
-w_\ell = \exp\!\left(-\frac{(\ell-\ell^\star)^2}{2\sigma^2}\right)
+w_\ell =
+\begin{cases}
+\exp\!\left(-\dfrac{(\ell-\ell^\star)^2}{2\sigma^2}\right), & |\ell-\ell^\star| \le s \\[6pt]
+0, & \text{otherwise}
+\end{cases}
+\qquad \sigma = \frac{s}{2}
 $$
 
-The current engine uses a compactly supported raised-cosine window with the same shape and a hard cutoff (see `_layer_weight` in `backend/steering_engine.py`):
-
-$$
-w_\ell = \tfrac{1}{2}\left(1 + \cos\frac{\pi\,|\ell-\ell^\star|}{s}\right), \quad |\ell-\ell^\star| \le s
-$$
+Here $s$ is `LAYER_SPREAD` (3), so the push is full strength at $\ell^\star$ and falls to $e^{-2} \approx 0.14$ at the window edge. The configured target is layer 12 (`TARGET_LAYER`), clamped to $\lfloor 0.65\,L \rfloor$ for shallower models. For the default 18-layer `gemma-3-270m-it` that clamps the target to layer 11, so the steered window is **L8 to L14**. The kernel lives in [`backend/steering_math.py`](backend/steering_math.py) and is shared by the real and demo engines.
 
 Spreading the push over several adjacent layers, instead of a single spike, is the standard way to make steering less brittle than a one-layer intervention.
 
@@ -95,83 +111,74 @@ Spreading the push over several adjacent layers, instead of a single spike, is t
 - Four steerable concepts (tension, surprise, action, mystery) with signed strengths in $[-12, 12]$
 - 2D steering pad plus sliders, throttled to 40 ms updates
 - Server-Sent Events token stream with per-token alpha snapshots
-- Live signed per-layer readouts
-- Stop and reset controls; concurrent generation is guarded (HTTP 409)
+- Live signed per-layer readouts across a Gaussian-weighted layer window
+- Stop (`Esc`) and reset controls; concurrent generation is guarded (HTTP 409)
 - Contrastive-pair CAA extraction script (10 pairs per concept), one command per model
 - Thread-safe hot-swappable alphas with no model reload
 - CPU-only `float32` by default; swappable `MODEL_ID`
-- Mock mode for development and demos without model weights
+- **Demo mode** (`STEERING_MOCK=1`): the full API and HUD with no model, no torch, and no token. The UI shows a `DEMO MODE` badge. Details in [`backend/MOCK.md`](backend/MOCK.md)
+- Startup diagnostics surfaced in the HUD (missing `HF_TOKEN`, stub vectors, load errors)
 - Lazy-load mode to boot the API before weights are loaded
+- CI on every PR: ruff and pytest in mock mode, CPU-torch tensor tests, and frontend typecheck, lint and build
 
 ## Quickstart
 
-**Prerequisites:** Python 3.11+, Node.js 20+.
+**Prerequisites:** Python 3.11+, Node.js 20+, and `make`. Run `make help` to list every target.
 
-### Option A: zero-download mock mode
-
-No Hugging Face account, no weights. A lightweight stand-in for the model lets you explore the whole UI and API.
+### Option A: demo mode (no downloads, no account)
 
 ```bash
 git clone https://github.com/fnuvanch/activation-steering.git
 cd activation-steering
-make mock          # equivalent to running the backend with STEERING_MOCK=1
+make setup-mock   # light backend deps (no torch) + frontend deps
+make mock         # API on :8000, HUD on :3000
 ```
 
-Open http://localhost:3000.
-
-> Mock mode is being added in a companion change. If `make mock` is not available on your checkout yet, run the real-mode steps below.
+Open http://localhost:3000. A lightweight stand-in for the model streams text that reacts to the sliders and reports layer readouts computed with the same Gaussian kernel as the real engine, so you can explore the whole UI and API. The equivalent manual form is `STEERING_MOCK=1 uvicorn main:app --port 8000` from `backend/` plus `npm run dev` from `frontend/`. See [`backend/MOCK.md`](backend/MOCK.md) for what is simulated.
 
 ### Option B: real model
 
 1. **Get access to the model.** The default `google/gemma-3-270m-it` is gated: accept its license on the [model card](https://huggingface.co/google/gemma-3-270m-it), then create a [token](https://huggingface.co/settings/tokens).
 
    ```bash
-   cp .env.example .env
-   # edit .env and set HF_TOKEN=hf_...
+   export HF_TOKEN=hf_...          # needed by `make extract`
+   cp .env.example .env            # optional: the API also reads HF_TOKEN from .env
    ```
 
-2. **Install the backend.**
+2. **Install** the full backend (PyTorch, Transformers) and the frontend.
 
    ```bash
-   cd backend
-   python3.11 -m venv .venv && source .venv/bin/activate
-   pip install -r requirements.txt
+   make setup
    ```
 
 3. **Extract the steering vectors** (one-time; downloads the model, slow on CPU).
 
    ```bash
-   python extract_vectors.py
+   make extract
    ```
 
-   The vectors committed in `backend/vectors/` are tiny random **stubs** so wiring can be smoke-tested. They are not meaningful directions; extract real ones before expecting control.
+   The vectors committed in `backend/vectors/` are tiny random **stubs** so wiring can be smoke-tested; the HUD warns when they are in use. `make extract-stubs` rewrites the stubs without downloading anything. Extract real vectors before expecting control.
 
-4. **Run the API.**
+4. **Run** the API (`:8000`) and the HUD (`:3000`) together.
 
    ```bash
-   uvicorn main:app --host 127.0.0.1 --port 8000
+   make dev
    ```
 
-5. **Run the HUD** in another terminal.
+   Or in two terminals: `make backend` and `make frontend`. Open http://localhost:3000. Next.js proxies `/api/*` to `127.0.0.1:8000`.
 
-   ```bash
-   cd frontend
-   npm install
-   npm run dev
-   ```
-
-Open http://localhost:3000. Next.js proxies `/api/*` to `127.0.0.1:8000`.
-
-To boot the API without loading weights (UI wiring only): `STEERING_LAZY_LOAD=1 uvicorn main:app`.
+To boot the API without loading weights (UI wiring only), set `STEERING_LAZY_LOAD=1`.
 
 ## Swapping models
 
-Set `MODEL_ID` in `.env` (or the environment), then re-run extraction so the vectors match the new model's hidden size and depth:
+Export `MODEL_ID` in your shell, then re-run extraction so the vectors match the new model's hidden size and depth:
 
 ```bash
-MODEL_ID=google/gemma-3-1b-it python extract_vectors.py
-MODEL_ID=google/gemma-3-1b-it uvicorn main:app
+export MODEL_ID=google/gemma-3-1b-it
+make extract && make dev
 ```
+
+> `MODEL_ID` is read from the process environment, so export it rather than putting it in `.env`.
 
 | Model | Notes |
 | --- | --- |
@@ -184,7 +191,7 @@ Any decoder-only model whose layers can be located by `_get_decoder_layers` shou
 ## Intel Mac and CPU notes
 
 - Target hardware: Intel MacBook Pro, 16 GB RAM, no CUDA. PyTorch runs on `cpu` in `torch.float32`; MPS and half precision are deliberately not used, to keep the hook arithmetic numerically stable.
-- If `pip` does not pick a CPU wheel: `pip install torch --index-url https://download.pytorch.org/whl/cpu`.
+- If `pip` does not pick a CPU wheel, install it first: `backend/.venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu`, then `make setup`.
 - The first model download is large. Even a 270M model has multi-second time-to-first-token on CPU.
 - 1B-class models can pressure 16 GB once the browser and OS are counted; close other apps.
 - If hooks fail to attach, check `load_error` in `GET /api/status` and confirm your `transformers` version supports the chosen model.
@@ -194,33 +201,59 @@ Any decoder-only model whose layers can be located by `_get_decoder_layers` shou
 ```
 activation-steering/
 ├── backend/
-│   ├── config.py            # MODEL_ID, TARGET_LAYER, LAYER_SPREAD, MAX_ALPHA, concepts
+│   ├── config.py            # MODEL_ID, TARGET_LAYER, LAYER_SPREAD, MAX_ALPHA, mock flags
+│   ├── steering_math.py     # pure-Python kernel (Gaussian layer weights), alpha clamping
+│   ├── steering_ops.py      # torch: delta computation and readout projection
+│   ├── steering_engine.py   # real engine: HF model, forward hooks, live alphas
+│   ├── mock_engine.py       # demo engine (STEERING_MOCK=1), no torch required
+│   ├── mock_text.py         # keyword banks that make mock text react to sliders
+│   ├── engine_base.py       # shared engine interface
+│   ├── engine_factory.py    # picks real vs. mock engine
+│   ├── generation.py        # streaming generation controller (one run at a time)
+│   ├── diagnostics.py       # startup warnings surfaced in the HUD
 │   ├── extract_vectors.py   # CAA extraction -> vectors/{concept}.pt
-│   ├── steering_engine.py   # thread-safe forward hooks, live alphas, layer readouts
 │   ├── main.py              # FastAPI app: steer / reset / stop / SSE stream
 │   ├── vectors/             # per-concept, per-layer unit vectors (stubs until extracted)
-│   └── requirements.txt
+│   ├── tests/               # pytest suite (mock mode; torch tests auto-skip)
+│   ├── MOCK.md              # what demo mode simulates
+│   └── requirements*.txt    # full, mock-only, and dev dependencies
 ├── frontend/                # Next.js App Router + TypeScript + Tailwind
 │   └── src/
 │       ├── components/      # SteeringHud, SteeringPad, TokenStream, LayerReadouts, ...
-│       ├── hooks/           # useThrottledSteer
-│       └── lib/             # API client and shared types
-├── docs/assets/             # banner, architecture diagram, screenshots, demo GIF
+│       ├── hooks/           # useThrottledSteer, useGeneration, useBackendStatus
+│       └── lib/             # API client, SSE parsing, shared types
+├── docs/
+│   ├── assets/              # banner, architecture diagram, screenshots, demo GIF
+│   └── scripts/             # scripts that regenerate those assets
+├── .github/                 # CI workflow, issue and PR templates
+├── Makefile                 # setup, run, test, lint targets (`make help`)
 ├── .env.example
 └── LICENSE
 ```
+
+## Development
+
+```bash
+make setup-mock     # light deps: enough for tests, lint, and demo mode
+make test           # backend pytest (mock mode) + frontend typecheck, lint, build
+make test-backend   # just pytest; torch-gated tensor tests auto-skip without torch
+make lint           # ruff + next lint
+make typecheck      # tsc --noEmit
+```
+
+CI (`.github/workflows/ci.yml`) runs the same checks on every pull request in three jobs: backend in mock mode (ruff + pytest), backend with CPU PyTorch (tensor-level steering tests), and frontend (typecheck, lint, build). CI never downloads model weights. See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 
 ## API reference
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/api/health` | Liveness, readiness, model id, token presence |
-| `GET` | `/api/status` | Model, device, layers, alphas, readouts, `load_error` |
+| `GET` | `/api/health` | Liveness, readiness, model id, `mock`, token presence |
+| `GET` | `/api/status` | Model, device, layers, alphas, readouts, `load_error`, `mock`, and diagnostic `warnings` |
 | `POST` | `/api/steer` | Set alphas: `{ "tension", "surprise", "action", "mystery" }`, each in $[-12, 12]$ |
 | `POST` | `/api/reset` | Zero all alphas |
 | `POST` | `/api/stop` | Request that the current generation stop |
 | `POST` | `/api/load` | Explicitly load the model (useful with `STEERING_LAZY_LOAD=1`) |
-| `GET` | `/api/stream?prompt=...` | SSE stream of `token`, `alphas`, `layer_readouts`, `intensity`, `done` events. Optional `max_new_tokens`, `temperature`, `top_p` |
+| `GET` | `/api/stream?prompt=...` | SSE stream of `status`, `token`, `done` and `error` events; token events carry `alphas`, `layer_readouts` and `intensity`. Optional `max_new_tokens`, `temperature`, `top_p` |
 
 Example:
 
@@ -247,6 +280,7 @@ curl -X POST localhost:8000/api/steer \
 - **Last-token injection.** Editing only the newest position keeps the cost constant per token and avoids rewriting the already-generated context.
 - **Honest stubs.** Placeholder vectors are flagged `stub: true` and documented as non-functional rather than silently shipped as if they worked.
 - **CPU `float32` on purpose.** Small additive edits to the residual stream are sensitive to precision, so the project favors numerical consistency over speed for a demo you tune by hand.
+- **A mock engine behind the same interface.** The demo engine implements the real engine's interface and shares its kernel, so the HUD, SSE protocol, and CI all exercise the production code paths without weights or torch.
 - **Tooling split.** Streaming runs in a worker thread bridged to an asyncio queue, so the event loop stays responsive to steering requests while the model generates.
 
 ## License and acknowledgements

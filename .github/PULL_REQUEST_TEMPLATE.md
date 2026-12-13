@@ -15,7 +15,9 @@
 
 ## Checklist
 
-- [ ] Backend runs in mock mode (`make mock` / `STEERING_MOCK=1`) without model downloads
-- [ ] Frontend `npm run lint` and `npm run typecheck` pass
+- [ ] `make test` passes (backend pytest in mock mode, plus frontend typecheck, lint and build)
+- [ ] `make lint` passes (ruff and next lint)
+- [ ] Works in demo mode (`make mock`) without a model download; real-model behavior checked if the engine changed
 - [ ] No model weights, tokens, or `.env` files committed
-- [ ] Docs updated if behavior, config, or the API changed
+- [ ] Tests added or updated for new behavior
+- [ ] Docs updated if behavior, config, or the API changed (`README.md`, `backend/MOCK.md`)
