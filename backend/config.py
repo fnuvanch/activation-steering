@@ -9,7 +9,34 @@ Swap MODEL_ID to try other small instruct models on CPU, e.g.:
 from __future__ import annotations
 
 import os
+from collections.abc import Iterable
 from pathlib import Path
+
+from dotenv import load_dotenv
+
+# ---------------------------------------------------------------------------
+# Paths
+# ---------------------------------------------------------------------------
+BACKEND_DIR: Path = Path(__file__).resolve().parent
+VECTORS_DIR: Path = BACKEND_DIR / "vectors"
+PROJECT_ROOT: Path = BACKEND_DIR.parent
+
+# ---------------------------------------------------------------------------
+# .env loading (runs on import so every entry point honors it)
+# ---------------------------------------------------------------------------
+ENV_FILES: tuple[Path, ...] = (BACKEND_DIR / ".env", PROJECT_ROOT / ".env")
+
+
+def load_env_files(paths: Iterable[Path] = ENV_FILES) -> None:
+    """Load .env files without overriding anything already in the environment.
+
+    Precedence: real environment variables > backend/.env > repo-root .env.
+    """
+    for path in paths:
+        load_dotenv(path, override=False)
+
+
+load_env_files()
 
 # ---------------------------------------------------------------------------
 # Model
@@ -32,13 +59,6 @@ MAX_ALPHA: float = 12.0
 
 # Concepts steered at inference time
 CONCEPTS: tuple[str, ...] = ("tension", "surprise", "action", "mystery")
-
-# ---------------------------------------------------------------------------
-# Paths
-# ---------------------------------------------------------------------------
-BACKEND_DIR: Path = Path(__file__).resolve().parent
-VECTORS_DIR: Path = BACKEND_DIR / "vectors"
-PROJECT_ROOT: Path = BACKEND_DIR.parent
 
 # ---------------------------------------------------------------------------
 # Runtime flags / deployment
