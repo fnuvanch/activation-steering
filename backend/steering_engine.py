@@ -26,7 +26,6 @@ from config import (
     LAYER_SPREAD,
     MODEL_ID,
     TARGET_LAYER,
-    VECTORS_DIR,
     layer_window,
     resolve_target_layer,
 )

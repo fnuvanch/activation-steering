@@ -1,43 +1,59 @@
 import type { StatusResponse, SteerPayload, SteerResponse } from "./types";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "";
+const REQUEST_TIMEOUT_MS = 6000;
 
-async function parseJson<T>(res: Response): Promise<T> {
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number | null,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      cache: "no-store",
+      ...init,
+      signal: init?.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+  } catch (err) {
+    throw new ApiError(
+      err instanceof Error && err.name === "TimeoutError"
+        ? "Backend timed out"
+        : "Cannot reach the backend",
+      null,
+    );
+  }
   if (!res.ok) {
     let detail = res.statusText;
     try {
-      const body = (await res.json()) as { detail?: string };
-      if (body.detail) detail = body.detail;
+      const body = (await res.json()) as { detail?: unknown };
+      if (typeof body.detail === "string") detail = body.detail;
     } catch {
-      /* ignore */
+      /* non-JSON error body */
     }
-    throw new Error(`${res.status}: ${detail}`);
+    throw new ApiError(`${res.status}: ${detail}`, res.status);
   }
-  return res.json() as Promise<T>;
+  return (await res.json()) as T;
 }
 
-export async function fetchStatus(): Promise<StatusResponse> {
-  const res = await fetch(`${API_BASE}/api/status`, { cache: "no-store" });
-  return parseJson<StatusResponse>(res);
-}
+export const fetchStatus = () => request<StatusResponse>("/api/status");
 
-export async function postSteer(payload: SteerPayload): Promise<SteerResponse> {
-  const res = await fetch(`${API_BASE}/api/steer`, {
+export const postSteer = (payload: SteerPayload) =>
+  request<SteerResponse>("/api/steer", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
-  return parseJson<SteerResponse>(res);
-}
 
-export async function postReset(): Promise<SteerResponse> {
-  const res = await fetch(`${API_BASE}/api/reset`, { method: "POST" });
-  return parseJson<SteerResponse>(res);
-}
+export const postReset = () => request<SteerResponse>("/api/reset", { method: "POST" });
 
-export async function postStop(): Promise<void> {
-  await fetch(`${API_BASE}/api/stop`, { method: "POST" });
-}
+export const postStop = () => request<{ stopping: boolean }>("/api/stop", { method: "POST" });
 
 export function streamUrl(
   prompt: string,

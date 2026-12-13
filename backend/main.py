@@ -237,7 +237,7 @@ async def stream(
             while True:
                 try:
                     item = await asyncio.wait_for(queue.get(), timeout=SSE_KEEPALIVE_SECONDS)
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     yield ": keepalive\n\n"
                     continue
                 if item is None:

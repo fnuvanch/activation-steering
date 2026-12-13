@@ -10,7 +10,6 @@ import logging
 import random
 import re
 import threading
-import time
 import zlib
 from collections.abc import Iterator
 from pathlib import Path
@@ -24,7 +23,7 @@ from config import (
     resolve_target_layer,
 )
 from engine_base import BaseEngine
-from mock_text import BANKS, NEUTRAL_SENTENCES, SLOTS, Pole
+from mock_text import BANKS, NEUTRAL_SENTENCES, Pole
 from steering_math import layer_weight
 
 logger = logging.getLogger(__name__)
